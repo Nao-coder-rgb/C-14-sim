@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carbon-14 Dating Simulator · full features</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0f1a;
+      --bg-secondary: #111827;
+      --text-primary: #e2e8f0;
+      --accent-primary: #10b981;
+      --accent-secondary: #6366f1;
+    }
+    body { font-family: 'Space Grotesk', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glow-green { box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); }
+    .glow-purple { box-shadow: 0 0 20px rgba(99, 102, 241, 0.3); }
+    .decay-gradient { background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(99, 102, 241, 0.1) 100%); }
+    .grid-pattern {
+      background-image: linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-track {
+      height: 6px;
+      background: #1f2937;
+      border-radius: 3px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #10b981;
+      margin-top: -6px;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+    }
+    .result-card { animation: fadeInUp 0.5s ease-out; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-active {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+    }
+    .db-row:hover { background-color: #1f2a37; }
+  </style>
+ </head>
+ <body class="h-full bg-[#0a0f1a] text-slate-200 overflow-auto">
+  <div class="min-h-full w-full grid-pattern">
+   <!-- Header -->
+   <header class="border-b border-slate-800 bg-[#0a0f1a]/90 backdrop-blur-sm sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-4 py-4">
+     <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-indigo-500 flex items-center justify-center glow-green">
+       <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" stroke-width="2" /> <path stroke-width="2" d="M12 2v4m0 12v4m10-10h-4M6 12H2m15.07-7.07l-2.83 2.83M9.76 14.24l-2.83 2.83m0-10.14l2.83 2.83m4.48 4.48l2.83 2.83" />
+       </svg>
+      </div>
+      <div>
+       <h1 id="main-title" class="text-xl font-bold text-white">Carbon-14 Dating Simulator</h1>
+       <p id="subtitle" class="text-sm text-slate-400">Radioactive Decay Analysis Tool</p>
+      </div>
+     </div>
+    </div>
+   </header>
+   <main class="max-w-7xl mx-auto px-4 py-6">
+    <!-- Introduction Panel -->
+    <div class="mb-6 p-4 rounded-xl decay-gradient border border-slate-700/50">
+     <div class="flex items-start gap-3">
+      <div class="w-8 h-8 rounded-full bg-indigo-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+       <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+       </svg>
+      </div>
+      <div>
+       <h2 class="font-semibold text-white mb-1">About Carbon-14 Dating</h2>
+       <p class="text-sm text-slate-300 leading-relaxed">Carbon-14 (¹⁴C) is a radioactive isotope that decays at a known rate. Living organisms maintain a constant ratio of ¹⁴C to ¹²C through respiration. When they die, ¹⁴C decays without replenishment. By measuring the remaining ¹⁴C, we can estimate when the organism died using the formula: <span class="mono text-emerald-400">t = (t½ / ln(2)) × ln(N₀/N)</span></p>
+      </div>
+     </div>
+    </div>
+    <div class="grid lg:grid-cols-12 gap-6">
+     <!-- Left Panel - Inputs -->
+     <div class="lg:col-span-4 space-y-4">
+      <!-- Input Mode Tabs -->
+      <div class="bg-slate-900/50 rounded-xl border border-slate-700/50 overflow-hidden">
+       <div class="p-4 border-b border-slate-700/50">
+        <h3 class="font-semibold text-white flex items-center gap-2">
+         <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+         </svg> Input Parameters</h3>
+       </div>
+       <!-- Mode Selection -->
+       <div class="p-4 border-b border-slate-700/50">
+        <label class="text-sm text-slate-400 mb-2 block">Input Mode</label>
+        <div class="grid grid-cols-2 gap-2">
+         <button id="mode-fraction" class="tab-active px-3 py-2 rounded-lg text-sm font-medium transition-all" onclick="setInputMode('fraction')"> Fraction (N/N₀) </button> 
+         <button id="mode-activity" class="bg-slate-800 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all" onclick="setInputMode('activity')"> Activity (Bq) </button>
+        </div>
+       </div>
+       <div class="p-4 space-y-5">
+        <!-- Initial Value -->
+        <div>
+         <label class="text-sm text-slate-400 mb-2 block"> <span id="initial-label">Initial ¹⁴C Fraction (N₀)</span> </label>
+         <div class="flex items-center gap-3">
+          <input type="range" id="initial-slider" min="0.1" max="1" step="0.01" value="1" class="flex-1" oninput="updateInitialValue(this.value)"> 
+          <input type="number" id="initial-input" value="1" step="0.01" min="0.01" class="w-24 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm mono text-emerald-400 focus:outline-none focus:border-emerald-500" oninput="updateInitialSlider(this.value)">
+         </div>
+         <p id="initial-unit" class="text-xs text-slate-500 mt-1">Relative to living organism standard</p>
+        </div>
+        <!-- Measured Value -->
+        <div>
+         <label class="text-sm text-slate-400 mb-2 block"> <span id="measured-label">Measured ¹⁴C Fraction (N)</span> </label>
+         <div class="flex items-center gap-3">
+          <input type="range" id="measured-slider" min="0.001" max="1" step="0.001" value="0.5" class="flex-1" oninput="updateMeasuredValue(this.value)"> 
+          <input type="number" id="measured-input" value="0.5" step="0.001" min="0.001" class="w-24 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm mono text-emerald-400 focus:outline-none focus:border-emerald-500" oninput="updateMeasuredSlider(this.value)">
+         </div>
+         <p id="measured-unit" class="text-xs text-slate-500 mt-1">Current sample measurement</p>
+        </div>
+        <!-- Half-Life -->
+        <div>
+         <label class="text-sm text-slate-400 mb-2 block">Half-life of ¹⁴C (years)</label>
+         <div class="flex items-center gap-3">
+          <input type="range" id="halflife-slider" min="5000" max="6500" step="10" value="5730" class="flex-1" oninput="updateHalfLife(this.value)"> 
+          <input type="number" id="halflife-input" value="5730" step="10" class="w-24 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm mono text-emerald-400 focus:outline-none focus:border-emerald-500" oninput="updateHalfLifeSlider(this.value)">
+         </div>
+         <p class="text-xs text-slate-500 mt-1">Standard value: 5,730 ± 40 years</p>
+        </div>
+        <!-- Calculate Button --> 
+        <button id="calculate-btn" onclick="calculateAndRecord()" class="w-full py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-semibold rounded-xl transition-all glow-green flex items-center justify-center gap-2">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+         </svg> Calculate Sample Age </button>
+       </div>
+      </div>
+      <!-- Preset Samples -->
+      <div class="bg-slate-900/50 rounded-xl border border-slate-700/50 overflow-hidden">
+       <div class="p-4 border-b border-slate-700/50">
+        <h3 class="font-semibold text-white flex items-center gap-2">
+         <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+         </svg> Sample Presets</h3>
+       </div>
+       <div class="p-4 space-y-2">
+        <button onclick="loadPreset(0.9, 'Recently deceased organism')" class="w-full text-left px-3 py-2 bg-slate-800/50 hover:bg-slate-700/50 rounded-lg text-sm transition-all flex justify-between items-center group"> <span>🦴 Recent Bone Sample</span> <span class="text-xs text-slate-500 group-hover:text-emerald-400">90% ¹⁴C</span> </button> 
+        <button onclick="loadPreset(0.5, 'One half-life elapsed')" class="w-full text-left px-3 py-2 bg-slate-800/50 hover:bg-slate-700/50 rounded-lg text-sm transition-all flex justify-between items-center group"> <span>🪵 Ancient Wood</span> <span class="text-xs text-slate-500 group-hover:text-emerald-400">50% ¹⁴C</span> </button> 
+        <button onclick="loadPreset(0.25, 'Two half-lives elapsed')" class="w-full text-left px-3 py-2 bg-slate-800/50 hover:bg-slate-700/50 rounded-lg text-sm transition-all flex justify-between items-center group"> <span>📜 Egyptian Artifact</span> <span class="text-xs text-slate-500 group-hover:text-emerald-400">25% ¹⁴C</span> </button> 
+        <button onclick="loadPreset(0.125, 'Three half-lives elapsed')" class="w-full text-left px-3 py-2 bg-slate-800/50 hover:bg-slate-700/50 rounded-lg text-sm transition-all flex justify-between items-center group"> <span>🏺 Bronze Age Relic</span> <span class="text-xs text-slate-500 group-hover:text-emerald-400">12.5% ¹⁴C</span> </button> 
+        <button onclick="loadPreset(0.03, 'Near detection limit')" class="w-full text-left px-3 py-2 bg-slate-800/50 hover:bg-slate-700/50 rounded-lg text-sm transition-all flex justify-between items-center group"> <span>🦣 Ice Age Remains</span> <span class="text-xs text-slate-500 group-hover:text-emerald-400">3% ¹⁴C</span> </button>
+       </div>
+      </div>
+     </div>
+
+     <!-- Right Panel - Results & Charts -->
+     <div class="lg:col-span-8 space-y-4">
+      <!-- Results Card -->
+      <div id="results-panel" class="bg-slate-900/50 rounded-xl border border-slate-700/50 overflow-hidden">
+       <div class="p-4 border-b border-slate-700/50">
+        <h3 class="font-semibold text-white flex items-center gap-2">
+         <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+         </svg> Analysis Results</h3>
+       </div>
+       <div id="results-content" class="p-6">
+        <div class="text-center py-8 text-slate-500">
+         <svg class="w-16 h-16 mx-auto mb-4 opacity-30" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+         </svg>
+         <p>Adjust the parameters and click "Calculate Sample Age" to see results</p>
+        </div>
+       </div>
+      </div>
+
+      <!-- Decay Curve Graph (original) - line fixed, fill now under for log -->
+      <div class="bg-slate-900/50 rounded-xl border border-slate-700/50 overflow-hidden">
+       <div class="p-4 border-b border-slate-700/50 flex items-center justify-between">
+        <h3 class="font-semibold text-white flex items-center gap-2">
+         <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+         </svg> Decay Visualization</h3>
+        <div class="flex gap-2">
+         <button id="chart-exp" onclick="switchChart('exponential')" class="tab-active px-3 py-1.5 rounded-lg text-xs font-medium transition-all"> Exponential </button> 
+         <button id="chart-log" onclick="switchChart('logarithmic')" class="bg-slate-800 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700 transition-all"> Logarithmic </button>
+        </div>
+       </div>
+       <div class="p-4">
+        <div class="relative h-72">
+         <canvas id="decayChart"></canvas>
+        </div>
+        <div id="chart-info" class="mt-3 p-3 bg-slate-800/50 rounded-lg text-sm text-slate-400">
+         <span id="chart-description">The exponential decay curve shows how ¹⁴C fraction decreases over time. The green marker indicates your sample's position on the curve.</span>
+        </div>
+       </div>
+      </div>
+
+      <!-- Database & accumulated graph (with line + dots) -->
+      <div class="bg-slate-900/50 rounded-xl border border-slate-700/50 overflow-hidden">
+       <div class="p-4 border-b border-slate-700/50 flex items-center justify-between">
+        <h3 class="font-semibold text-white flex items-center gap-2">
+         <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+         </svg> Measurement database & accumulated graph</h3>
+        <button id="resetHistoryBtn" onclick="resetHistory()" class="px-3 py-1.5 bg-red-500/20 border border-red-500/40 rounded-lg text-xs text-red-300 hover:bg-red-500/30 transition-all flex items-center gap-1">
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg> reset all data
+        </button>
+       </div>
+       <div class="p-4 space-y-4">
+         <!-- Mini table / database -->
+         <div class="max-h-40 overflow-auto rounded border border-slate-700 bg-slate-800/30 p-1 text-xs">
+           <table class="w-full text-left">
+             <thead class="text-slate-400 sticky top-0 bg-slate-900"><tr><th class="p-2">#</th><th>Measured ¹⁴C Fraction</th><th>Age (years)</th></tr></thead>
+             <tbody id="history-table-body" class="text-slate-300 mono">
+               <!-- filled dynamically -->
+             </tbody>
+           </table>
+         </div>
+         <!-- Accumulated history graph -->
+         <div class="relative h-48 w-full">
+           <canvas id="historyChart"></canvas>
+         </div>
+         <p class="text-xs text-slate-500 mt-1">⬆️ each point = previous calculation (age vs measured fraction) — line shows recording order</p>
+       </div>
+      </div>
+
+      <!-- Calculation Steps -->
+      <div id="steps-panel" class="bg-slate-900/50 rounded-xl border border-slate-700/50 overflow-hidden hidden">
+       <div class="p-4 border-b border-slate-700/50">
+        <h3 class="font-semibold text-white flex items-center gap-2">
+         <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+         </svg> Calculation Steps</h3>
+       </div>
+       <div id="steps-content" class="p-4 space-y-3 mono text-sm">
+        <!-- Steps will be populated by JavaScript -->
+       </div>
+      </div>
+
+      <!-- Sample Comparison Tool - now with age difference and older sample -->
+      <div class="bg-slate-900/50 rounded-xl border border-slate-700/50 overflow-hidden">
+       <div class="p-4 border-b border-slate-700/50">
+        <h3 class="font-semibold text-white flex items-center gap-2">
+         <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+         </svg> Sample Comparison</h3>
+       </div>
+       <div class="p-4">
+        <div class="grid md:grid-cols-2 gap-4 mb-4">
+         <div class="bg-slate-800/50 p-3 rounded-lg">
+          <label class="text-xs text-slate-400 block mb-2" id="compare-label-a">Sample A - ¹⁴C Fraction</label> 
+          <input type="number" id="compare-a" value="0.7" step="0.01" min="0.01" max="1" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-sm mono text-emerald-400 focus:outline-none focus:border-emerald-500">
+         </div>
+         <div class="bg-slate-800/50 p-3 rounded-lg">
+          <label class="text-xs text-slate-400 block mb-2" id="compare-label-b">Sample B - ¹⁴C Fraction</label> 
+          <input type="number" id="compare-b" value="0.35" step="0.01" min="0.01" max="1" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-sm mono text-indigo-400 focus:outline-none focus:border-indigo-500">
+         </div>
+        </div>
+        <button onclick="compareSamples()" class="w-full py-2.5 bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-400 hover:to-indigo-400 text-white font-semibold rounded-xl transition-all glow-purple flex items-center justify-center gap-2">
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+         </svg> Compare Samples </button>
+        <div id="comparison-result" class="mt-4 hidden">
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </main>
+   <!-- Footer -->
+   <footer class="border-t border-slate-800 mt-8 py-4">
+    <div class="max-w-7xl mx-auto px-4 text-center text-sm text-slate-500">
+     <p>Carbon-14 Dating Simulator • Educational Tool for Physics Studies</p>
+     <p class="mt-1 text-xs">Formula: t = (t½ / ln(2)) × ln(N₀/N) where t½ = 5,730 years</p>
+    </div>
+   </footer>
+  </div>
+
+  <script>
+    // --------------------------------------------------------------
+    // C14 dating simulator – full features with comparison improvements
+    // --------------------------------------------------------------
+    const defaultConfig = {
+      main_title: 'Carbon-14 Dating Simulator',
+      subtitle: 'Radioactive Decay Analysis Tool',
+      background_color: '#0a0f1a',
+      surface_color: '#111827',
+      text_color: '#e2e8f0',
+      primary_action: '#10b981',
+      secondary_action: '#6366f1',
+      font_family: 'Space Grotesk',
+      font_size: 16
+    };
+    let config = { ...defaultConfig };
+    let decayChart = null;
+    let historyChart = null;
+    let currentChartType = 'exponential';
+    let inputMode = 'fraction';
+    let calculatedAge = null;
+
+    let measurementHistory = [];
+
+    const LN2 = Math.log(2);
+    const DEFAULT_HALF_LIFE = 5730;
+
+    function applyConfig() {
+      document.getElementById('main-title').textContent = config.main_title || defaultConfig.main_title;
+      document.getElementById('subtitle').textContent = config.subtitle || defaultConfig.subtitle;
+    }
+
+    function setInputMode(mode) {
+      inputMode = mode;
+      // update tab styling
+      document.getElementById('mode-fraction').className = mode === 'fraction' 
+        ? 'tab-active px-3 py-2 rounded-lg text-sm font-medium transition-all'
+        : 'bg-slate-800 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all';
+      document.getElementById('mode-activity').className = mode === 'activity'
+        ? 'tab-active px-3 py-2 rounded-lg text-sm font-medium transition-all'
+        : 'bg-slate-800 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all';
+
+      // update main input labels and ranges
+      if (mode === 'fraction') {
+        document.getElementById('initial-label').textContent = 'Initial ¹⁴C Fraction (N₀)';
+        document.getElementById('measured-label').textContent = 'Measured ¹⁴C Fraction (N)';
+        document.getElementById('initial-unit').textContent = 'Relative to living organism standard';
+        document.getElementById('measured-unit').textContent = 'Current sample measurement';
+        document.getElementById('initial-slider').max = 1; document.getElementById('initial-slider').step = 0.01; document.getElementById('initial-slider').value = 1;
+        document.getElementById('initial-input').value = 1;
+        document.getElementById('measured-slider').max = 1; document.getElementById('measured-slider').step = 0.001; document.getElementById('measured-slider').value = 0.5;
+        document.getElementById('measured-input').value = 0.5;
+      } else {
+        document.getElementById('initial-label').textContent = 'Initial Activity (A₀) in Bq/g';
+        document.getElementById('measured-label').textContent = 'Measured Activity (A) in Bq/g';
+        document.getElementById('initial-unit').textContent = 'Standard: ~0.226 Bq/g for modern carbon';
+        document.getElementById('measured-unit').textContent = 'Measured activity of sample';
+        document.getElementById('initial-slider').max = 0.5; document.getElementById('initial-slider').step = 0.001; document.getElementById('initial-slider').value = 0.226;
+        document.getElementById('initial-input').value = 0.226;
+        document.getElementById('measured-slider').max = 0.5; document.getElementById('measured-slider').step = 0.001; document.getElementById('measured-slider').value = 0.113;
+        document.getElementById('measured-input').value = 0.113;
+      }
+
+      // update comparison labels
+      updateComparisonLabels();
+    }
+
+    function updateComparisonLabels() {
+      const labelA = document.getElementById('compare-label-a');
+      const labelB = document.getElementById('compare-label-b');
+      if (inputMode === 'fraction') {
+        labelA.textContent = 'Sample A - ¹⁴C Fraction';
+        labelB.textContent = 'Sample B - ¹⁴C Fraction';
+      } else {
+        labelA.textContent = 'Sample A - Activity Ratio (A/A₀)';
+        labelB.textContent = 'Sample B - Activity Ratio (A/A₀)';
+      }
+    }
+
+    function updateInitialValue(val) { document.getElementById('initial-input').value = val; }
+    function updateInitialSlider(val) { document.getElementById('initial-slider').value = val; }
+    function updateMeasuredValue(val) { document.getElementById('measured-input').value = val; }
+    function updateMeasuredSlider(val) { document.getElementById('measured-slider').value = val; }
+    function updateHalfLife(val) { document.getElementById('halflife-input').value = val; }
+    function updateHalfLifeSlider(val) { document.getElementById('halflife-slider').value = val; }
+
+    function loadPreset(fraction, description) {
+      setInputMode('fraction');
+      document.getElementById('measured-slider').value = fraction;
+      document.getElementById('measured-input').value = fraction;
+      calculateAndRecord();
+    }
+
+    function performCalculation() {
+      const n0 = parseFloat(document.getElementById('initial-input').value);
+      const n = parseFloat(document.getElementById('measured-input').value);
+      const halfLife = parseFloat(document.getElementById('halflife-input').value);
+      if (n <= 0 || n0 <= 0 || n > n0) {
+        showError('Invalid input: Measured value must be positive and less than initial value.');
+        return null;
+      }
+      const ratio = n / n0;
+      const decayConstant = LN2 / halfLife;
+      const age = (halfLife / LN2) * Math.log(n0 / n);
+      const halfLifeUncertainty = 40;
+      const ageMin = ((halfLife - halfLifeUncertainty) / LN2) * Math.log(n0 / n);
+      const ageMax = ((halfLife + halfLifeUncertainty) / LN2) * Math.log(n0 / n);
+      const numHalfLives = age / halfLife;
+      const period = getHistoricalPeriod(age);
+      return { age, n0, n, halfLife, ratio, decayConstant, ageMin, ageMax, numHalfLives, period };
+    }
+
+    function displayResults(calc) {
+      if (!calc) return;
+      const { age, n0, n, halfLife, ratio, decayConstant, ageMin, ageMax, numHalfLives, period } = calc;
+      document.getElementById('results-content').innerHTML = `
+        <div class="result-card">
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 rounded-xl p-5 border border-emerald-500/20">
+              <div class="text-sm text-emerald-400 mb-1">Estimated Sample Age</div>
+              <div class="text-3xl font-bold text-white mono">${formatNumber(age)} <span class="text-lg text-slate-400">years</span></div>
+              <div class="text-xs text-slate-500 mt-2">± ${formatNumber(Math.abs(age - ageMin))} years uncertainty</div>
+            </div>
+            <div class="bg-gradient-to-br from-indigo-500/10 to-indigo-600/5 rounded-xl p-5 border border-indigo-500/20">
+              <div class="text-sm text-indigo-400 mb-1">Historical Period</div>
+              <div class="text-xl font-bold text-white">${period.name}</div>
+              <div class="text-xs text-slate-500 mt-2">${period.description}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+            <div class="bg-slate-800/50 rounded-lg p-3 text-center">
+              <div class="text-xs text-slate-500">¹⁴C Remaining</div>
+              <div class="text-lg font-semibold mono text-emerald-400">${(ratio * 100).toFixed(2)}%</div>
+            </div>
+            <div class="bg-slate-800/50 rounded-lg p-3 text-center">
+              <div class="text-xs text-slate-500">Half-lives Elapsed</div>
+              <div class="text-lg font-semibold mono text-indigo-400">${numHalfLives.toFixed(2)}</div>
+            </div>
+            <div class="bg-slate-800/50 rounded-lg p-3 text-center">
+              <div class="text-xs text-slate-500">Decay Constant</div>
+              <div class="text-lg font-semibold mono text-amber-400">${decayConstant.toExponential(3)}</div>
+            </div>
+            <div class="bg-slate-800/50 rounded-lg p-3 text-center">
+              <div class="text-xs text-slate-500">Age Range</div>
+              <div class="text-lg font-semibold mono text-purple-400">${formatNumber(ageMin)}-${formatNumber(ageMax)}</div>
+            </div>
+          </div>
+          <div class="mt-4 p-3 bg-slate-800/30 rounded-lg border border-slate-700/50">
+            <div class="flex items-center gap-2 text-sm text-slate-400">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              ${age > 50000 ? '<span class="text-amber-400">⚠️ Age exceeds reliable carbon dating range (~50,000 years)</span>' : `Sample is within reliable dating range. This date corresponds approximately to ${new Date().getFullYear() - Math.round(age)} BCE.`}
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('steps-panel').classList.remove('hidden');
+      document.getElementById('steps-content').innerHTML = `
+        <div class="bg-slate-800/50 p-3 rounded-lg"><div class="text-xs text-slate-500 mb-1">Step 1: N(t) = N₀·e^{-λt}</div></div>
+        <div class="bg-slate-800/50 p-3 rounded-lg"><div class="text-xs text-slate-500 mb-1">Step 2: λ = ln2 / t½ = ${LN2.toFixed(4)} / ${halfLife} = ${decayConstant.toExponential(4)} yr⁻¹</div></div>
+        <div class="bg-slate-800/50 p-3 rounded-lg"><div class="text-xs text-slate-500 mb-1">Step 3: N/N₀ = ${n}/${n0} = ${ratio.toFixed(6)}</div></div>
+        <div class="bg-slate-800/50 p-3 rounded-lg"><div class="text-xs text-slate-500 mb-1">Step 4: t = -ln(N/N₀)/λ = ${(-Math.log(ratio)).toFixed(4)} / ${decayConstant.toExponential(4)}</div></div>
+        <div class="bg-gradient-to-r from-emerald-500/20 to-indigo-500/20 p-3 rounded-lg"><div class="text-xs text-slate-400 mb-1">Final Result</div><div class="text-lg text-white font-bold">t = ${formatNumber(age)} years</div></div>
+      `;
+    }
+
+    function showError(message) {
+      document.getElementById('results-content').innerHTML = `<div class="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-center"><p class="text-red-400">${message}</p></div>`;
+    }
+
+    let lastRecordTime = 0;
+    function calculateAndRecord() {
+      const now = Date.now();
+      if (now - lastRecordTime < 500) return;
+      lastRecordTime = now;
+
+      const calc = performCalculation();
+      if (!calc) return;
+      calculatedAge = calc.age;
+      displayResults(calc);
+
+      let measuredFraction;
+      if (inputMode === 'fraction') {
+        measuredFraction = parseFloat(document.getElementById('measured-input').value) / parseFloat(document.getElementById('initial-input').value);
+      } else {
+        measuredFraction = parseFloat(document.getElementById('measured-input').value) / parseFloat(document.getElementById('initial-input').value);
+      }
+      
+      measurementHistory.push({
+        age: calc.age,
+        measuredFraction: measuredFraction,
+        initial: calc.n0,
+        halfLife: calc.halfLife,
+        mode: inputMode,
+        timestamp: now
+      });
+      
+      updateHistoryTable();
+      updateHistoryChart();
+      updateDecayChartWithSample();
+    }
+
+    function updateHistoryTable() {
+      const tbody = document.getElementById('history-table-body');
+      if (!tbody) return;
+      let html = '';
+      measurementHistory.slice(-15).forEach((entry, idx) => {
+        html += `<tr class="db-row border-b border-slate-700"><td class="p-2 text-slate-400">${idx+1}</td><td class="p-2 text-emerald-400">${entry.measuredFraction.toFixed(4)}</td><td class="p-2 text-indigo-400">${Math.round(entry.age)} y</td></tr>`;
+      });
+      if (measurementHistory.length === 0) html = '<tr><td colspan="3" class="p-3 text-center text-slate-500">no records yet</td></tr>';
+      tbody.innerHTML = html;
+    }
+
+    function updateHistoryChart() {
+      const ctx = document.getElementById('historyChart').getContext('2d');
+      if (historyChart) historyChart.destroy();
+      
+      const options = {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            type: 'linear',
+            position: 'bottom',
+            title: { display: true, text: 'Age (years)', color: '#aaa' },
+            ticks: { color: '#aaa', stepSize: 2000 },
+            min: 0,
+            max: 60000,
+            grid: { color: 'rgba(255,255,255,0.1)' }
+          },
+          y: {
+            title: { display: true, text: 'Measured ¹⁴C fraction', color: '#aaa' },
+            min: 0,
+            max: 1.05,
+            ticks: { color: '#aaa' },
+            grid: { color: 'rgba(255,255,255,0.1)' }
+          }
+        },
+        plugins: {
+          legend: { labels: { color: '#ccc' } },
+          tooltip: { enabled: true }
+        }
+      };
+
+      if (measurementHistory.length === 0) {
+        historyChart = new Chart(ctx, {
+          type: 'line',
+          data: { datasets: [] },
+          options: options
+        });
+      } else {
+        const dataPoints = measurementHistory.map(d => ({ x: d.age, y: d.measuredFraction }));
+        historyChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            datasets: [{
+              label: 'recorded samples (age vs ¹⁴C fraction)',
+              data: dataPoints,
+              backgroundColor: '#f59e0b',
+              borderColor: '#fbbf24',
+              borderWidth: 2,
+              pointBackgroundColor: '#f59e0b',
+              pointRadius: 5,
+              pointHoverRadius: 8,
+              fill: false,
+              tension: 0.1,
+              showLine: true
+            }]
+          },
+          options: options
+        });
+      }
+    }
+
+    function resetHistory() {
+      measurementHistory = [];
+      updateHistoryTable();
+      updateHistoryChart();
+      calculatedAge = null;
+      updateDecayChartWithSample();
+    }
+
+    // Decay chart with proper fill for log mode (fill to bottom)
+    function updateDecayChartWithSample() {
+      const halfLife = parseFloat(document.getElementById('halflife-input').value);
+      const n0 = parseFloat(document.getElementById('initial-input').value);
+      const n = parseFloat(document.getElementById('measured-input').value);
+      const ratio = n / n0;
+      const maxTime = Math.max(calculatedAge ? calculatedAge * 1.5 : halfLife * 5, halfLife * 5);
+      const points = [];
+      for (let t = 0; t <= maxTime; t += maxTime / 100) {
+        let y = Math.exp(-LN2 * t / halfLife);
+        if (currentChartType === 'logarithmic') y = Math.log(y);
+        points.push({ x: t, y: y });
+      }
+      
+      const ctx = document.getElementById('decayChart').getContext('2d');
+      if (decayChart) decayChart.destroy();
+      
+      // Choose fill mode: for logarithmic, fill to bottom (start) to put shade under the line
+      const fillMode = currentChartType === 'logarithmic' ? 'start' : true; // 'start' fills to minimum y-axis value (bottom)
+      
+      const datasets = [{
+        label: currentChartType === 'logarithmic' ? 'ln(N/N₀)' : 'N/N₀',
+        data: points,
+        borderColor: '#6366f1',
+        backgroundColor: 'rgba(99,102,241,0.1)',
+        borderWidth: 2,
+        fill: fillMode,
+        tension: 0.4,
+        pointRadius: 0
+      }];
+      
+      if (calculatedAge) {
+        let sampleY = currentChartType === 'logarithmic' ? Math.log(ratio) : ratio;
+        datasets.push({
+          label: 'Sample',
+          data: [{ x: calculatedAge, y: sampleY }],
+          borderColor: '#10b981',
+          backgroundColor: '#10b981',
+          pointRadius: 10,
+          showLine: false
+        });
+      }
+      
+      decayChart = new Chart(ctx, {
+        type: 'line',
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              type: 'linear',
+              title: { display: true, text: 'Time (years)', color: '#94a3b8' },
+              ticks: { color: '#64748b', callback: v => formatNumber(v) },
+              grid: { color: 'rgba(148,163,184,0.1)' }
+            },
+            y: {
+              title: { display: true, text: currentChartType === 'logarithmic' ? 'ln(N/N₀)' : 'Fraction Remaining', color: '#94a3b8' },
+              ticks: { color: '#64748b' },
+              grid: { color: 'rgba(148,163,184,0.1)' }
+            }
+          },
+          plugins: {
+            legend: { labels: { color: '#94a3b8' } },
+            tooltip: { enabled: true }
+          }
+        }
+      });
+    }
+
+    function switchChart(type) {
+      currentChartType = type;
+      document.getElementById('chart-exp').className = type === 'exponential' ? 'tab-active px-3 py-1.5 rounded-lg text-xs font-medium transition-all' : 'bg-slate-800 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700 transition-all';
+      document.getElementById('chart-log').className = type === 'logarithmic' ? 'tab-active px-3 py-1.5 rounded-lg text-xs font-medium transition-all' : 'bg-slate-800 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-700 transition-all';
+      updateDecayChartWithSample();
+    }
+
+    function getHistoricalPeriod(age) {
+      if (age < 100) return { name: 'Modern Era', description: 'Within recent history' };
+      if (age < 500) return { name: 'Medieval Period', description: '~500-1500 CE' };
+      if (age < 2000) return { name: 'Classical Antiquity', description: 'Roman/Greek era' };
+      if (age < 5000) return { name: 'Bronze Age', description: '~3300-1200 BCE' };
+      if (age < 10000) return { name: 'Neolithic Period', description: 'Early agriculture' };
+      if (age < 20000) return { name: 'Upper Paleolithic', description: 'Ice Age humans' };
+      if (age < 50000) return { name: 'Middle Paleolithic', description: 'Neanderthal era' };
+      return { name: 'Beyond Dating Range', description: 'Requires other methods' };
+    }
+    function formatNumber(num) { return Math.round(num).toLocaleString(); }
+
+    // UPDATED comparison with age difference and older sample
+    function compareSamples() {
+      const fractionA = parseFloat(document.getElementById('compare-a').value);
+      const fractionB = parseFloat(document.getElementById('compare-b').value);
+      const halfLife = parseFloat(document.getElementById('halflife-input').value);
+      
+      if (fractionA <= 0 || fractionA > 1 || fractionB <= 0 || fractionB > 1) { 
+        document.getElementById('comparison-result').innerHTML = '<div class="text-red-400">Invalid fractions (must be between 0 and 1)</div>';
+        document.getElementById('comparison-result').classList.remove('hidden');
+        return;
+      }
+      
+      const ageA = (halfLife / LN2) * Math.log(1 / fractionA);
+      const ageB = (halfLife / LN2) * Math.log(1 / fractionB);
+      const ageDiff = Math.abs(ageA - ageB);
+      const older = ageA > ageB ? 'Sample A' : (ageB > ageA ? 'Sample B' : 'Both samples');
+      const sameAge = ageA === ageB;
+      
+      document.getElementById('comparison-result').innerHTML = `
+        <div class="grid grid-cols-2 gap-3 mb-3">
+          <div class="bg-emerald-500/10 p-3 rounded">
+            <div class="text-xs text-emerald-400">Sample A age</div>
+            <div class="text-lg font-bold mono text-white">${formatNumber(ageA)} y</div>
+          </div>
+          <div class="bg-indigo-500/10 p-3 rounded">
+            <div class="text-xs text-indigo-400">Sample B age</div>
+            <div class="text-lg font-bold mono text-white">${formatNumber(ageB)} y</div>
+          </div>
+        </div>
+        <div class="bg-slate-800/50 rounded-lg p-3 space-y-2">
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-400">Age difference:</span>
+            <span class="mono text-amber-400 font-semibold">${formatNumber(ageDiff)} years</span>
+          </div>
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-400">Older sample:</span>
+            <span class="mono text-purple-400 font-semibold">${sameAge ? 'Both equal' : older}</span>
+          </div>
+        </div>
+      `;
+      document.getElementById('comparison-result').classList.remove('hidden');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      applyConfig();
+      setInputMode('fraction');
+      updateHistoryTable();
+      updateHistoryChart();
+      updateDecayChartWithSample();
+    });
+  </script>
+ </body>
+</html>
